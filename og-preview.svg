@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#fcf8ef"/>
+      <stop offset="60%" stop-color="#efe3cb"/>
+      <stop offset="100%" stop-color="#e7d3a8"/>
+    </radialGradient>
+    <radialGradient id="accent" cx="80%" cy="20%" r="60%">
+      <stop offset="0%" stop-color="rgba(176,141,63,.25)"/>
+      <stop offset="100%" stop-color="transparent"/>
+    </radialGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bgGrad)"/>
+  <rect width="1200" height="630" fill="url(#accent)"/>
+
+  <!-- corner petals -->
+  <g filter="url(#soft)" opacity=".55">
+    <path d="M 60 60 Q 150 40 140 140 Q 40 160 60 60" fill="#f3c9b8" stroke="#d98f7c" stroke-width="1.5"/>
+    <path d="M 1140 490 Q 1050 470 1060 570 Q 1160 590 1140 490" fill="#f3c9b8" stroke="#d98f7c" stroke-width="1.5"/>
+  </g>
+
+  <!-- central mandala accent -->
+  <circle cx="600" cy="300" r="130" fill="none" stroke="#d4b56f" stroke-width="1.2" opacity=".55"/>
+  <circle cx="600" cy="300" r="122" fill="none" stroke="#b08d3f" stroke-width="1.2" stroke-dasharray="3 5" opacity=".5"/>
+
+  <!-- names -->
+  <text x="600" y="315" text-anchor="middle" font-family="'Great Vibes', cursive, serif" font-size="110" fill="#8a5a2e" letter-spacing=".06em">Arya &amp; Amal Krishna</text>
+
+  <!-- date -->
+  <text x="600" y="400" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, serif" font-size="36" fill="#3a2c1a" letter-spacing=".4em">19 · 12 · 2026</text>
+  <text x="600" y="440" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, serif" font-size="15" fill="#6e5a3a" letter-spacing=".2em" style="font-style:italic">Wedding Invitation</text>
+
+  <!-- thin divider -->
+  <line x1="440" y1="360" x2="760" y2="360" stroke="#d4b56f" stroke-width="1" opacity=".5"/>
+  <circle cx="600" cy="360" r="5" fill="#b08d3f"/>
+</svg>
