@@ -92,10 +92,38 @@ body{background:radial-gradient(1000px 700px at 50% -10%,rgba(212,181,111,.28),t
 .footer{text-align:center;margin-top:36px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--soft);opacity:.6}
 @media(max-width:560px){.couple{grid-template-columns:1fr;gap:12px}.amp2{margin:-6px 0}.card{padding:40px 20px 34px}.grid{gap:7px}}
 @media(prefers-reduced-motion:reduce){.mandala,.petal{animation:none}.reveal,.inv{transition:none}}
+/* Background music (hidden YouTube player + toggle) */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* Kept inside the viewport (not off-screen) and at least 200x200 so browsers don't throttle/block the player */
+#yt-bg-container{position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:.01;pointer-events:none;z-index:-1;overflow:hidden}
+#yt-bg-container iframe{width:200px;height:200px;border:0}
+#music-toggle{position:fixed;bottom:24px;right:24px;z-index:60;width:56px;height:56px;border:1px solid var(--gold);border-radius:50%;background:var(--paper);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;transition:transform .25s ease,background .25s ease,opacity .25s ease}
+/* FIX: an ID selector with display:inline-flex beats the [hidden] attribute, so re-assert it */
+#music-toggle[hidden]{display:none}
+#music-toggle svg{fill:currentColor}
+#music-toggle:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#music-toggle:hover:not(:disabled){background:var(--gold);color:#fff}
+#music-toggle:disabled{opacity:.6;cursor:default}
+#music-toggle.music-playing{background:var(--gold);color:#fff}
+@keyframes music-pulse{0%{box-shadow:0 0 0 0 rgba(176,141,63,.6)}70%{box-shadow:0 0 0 12px rgba(176,141,63,0)}100%{box-shadow:0 0 0 0 rgba(176,141,63,0)}}
+#music-toggle.music-playing{animation:music-pulse 2s infinite}
+@media(prefers-reduced-motion:reduce){#music-toggle.music-playing{animation:none}}
 </style>
 </head>
 <body>
 <div id="petals" aria-hidden="true"></div>
+
+<!-- Hidden YouTube background music player. The API replaces the inner div with its own iframe. -->
+<div id="yt-bg-container" aria-hidden="true"><div id="yt-bg-player"></div></div>
+
+<!-- Floating music toggle (hidden until the CTA is clicked) -->
+<button id="music-toggle" type="button" hidden disabled aria-label="Starting music">
+  <svg id="music-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M8 5v14l11-7z" />
+  </svg>
+</button>
+
+<span id="music-status" class="sr-only" role="status" aria-live="polite"></span>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -213,12 +241,177 @@ body{background:radial-gradient(1000px 700px at 50% -10%,rgba(212,181,111,.28),t
     $("m").textContent=p(Math.floor(x/6e4%60));$("s").textContent=p(Math.floor(x/1e3%60));}
   tick();setInterval(tick,1000);
 
+  /* ===== Hidden YouTube background music (IFrame Player API) ===== */
+  var VIDEO_ID = '0_OvwPWMWYU';      // <-- replace with your YouTube video ID
+  var START_TIME = 15;               // seconds to skip the intro
+  var VOLUME = 55;                   // 0-100
+  var LOAD_TIMEOUT_MS = 20000;       // give up loading the API after 20s
+
+  var apiReady = false;
+  var playerReady = false;
+  var musicWanted = false;
+  var playing = false;
+  var musicFailed = false;
+  var player = null;
+  var loadTimer = null;
+
+  var ytContainer = $('yt-bg-container');
+  var musicToggle = $('music-toggle');
+  var musicStatus = $('music-status');
+  var musicIcon = $('music-icon');
+
+  var ICON_PLAY = 'M8 5v14l11-7z';
+  var ICON_PAUSE = 'M6 5h4v14H6zm8 0h4v14h-4z';
+
+  function setLabel(t){ if (musicToggle) { musicToggle.setAttribute('aria-label', t); musicToggle.title = t; } }
+  function setIcon(kind){
+    var path = musicIcon && musicIcon.querySelector('path');
+    if (path) { path.setAttribute('d', kind === 'pause' ? ICON_PAUSE : ICON_PLAY); }
+  }
+  function announce(msg){ if (musicStatus) { musicStatus.textContent = msg; } }
+
+  function updateToggleUI(){
+    if (!musicToggle) { return; }
+    if (musicFailed) {
+      setLabel('Retry music'); musicToggle.disabled = false;
+      musicToggle.classList.remove('music-playing'); setIcon('play'); return;
+    }
+    if (!playerReady) {
+      setLabel('Loading music'); musicToggle.disabled = true;
+      musicToggle.classList.remove('music-playing'); setIcon('play'); return;
+    }
+    musicToggle.disabled = false;
+    if (playing) {
+      setLabel('Pause music'); musicToggle.classList.add('music-playing'); setIcon('pause');
+    } else {
+      setLabel('Play music'); musicToggle.classList.remove('music-playing'); setIcon('play');
+    }
+  }
+
+  function resetContainer(){
+    // Recreate the placeholder div the API will swap for an iframe
+    if (ytContainer) { ytContainer.innerHTML = '<div id="yt-bg-player"></div>'; }
+  }
+
+  function destroyPlayer(){
+    if (player) { try { player.destroy(); } catch (e) {} player = null; }
+  }
+
+  function musicUnavailable(){
+    if (loadTimer) { clearTimeout(loadTimer); loadTimer = null; }
+    musicFailed = true; playerReady = false; playing = false;
+    destroyPlayer(); resetContainer();
+    updateToggleUI();
+    announce('Background music could not load. Tap to retry.');
+  }
+
+  function startPlayer(){
+    if (player || !apiReady) { return; }
+    var vars = {
+      autoplay: 0,
+      start: START_TIME,
+      enablejsapi: 1,
+      playsinline: 1,
+      controls: 0,
+      disablekb: 1,
+      rel: 0,
+      modestbranding: 1
+    };
+    // FIX: `origin` must be a real http(s) origin; passing "null"/"file://" breaks the player.
+    if (/^https?:$/.test(window.location.protocol)) { vars.origin = window.location.origin; }
+    player = new YT.Player('yt-bg-player', {
+      width: 200, height: 200,
+      videoId: VIDEO_ID,
+      playerVars: vars,
+      events: {
+        onReady: onPlayerReady,
+        onStateChange: onPlayerStateChange,
+        onAutoplayBlocked: onAutoplayBlocked,
+        onError: onPlayerError
+      }
+    });
+  }
+
+  function onPlayerReady(){
+    playerReady = true;
+    if (loadTimer) { clearTimeout(loadTimer); loadTimer = null; }
+    try { player.setVolume(VOLUME); } catch (e) {}
+    if (musicWanted) { playMusic(); }
+    updateToggleUI();
+  }
+
+  function onPlayerStateChange(event){
+    var s = event.data;
+    // Treat buffering as "playing" so the button doesn't flicker
+    playing = (s === YT.PlayerState.PLAYING || s === YT.PlayerState.BUFFERING);
+    if (s === YT.PlayerState.ENDED && player) { player.seekTo(START_TIME, true); player.playVideo(); }
+    updateToggleUI();
+  }
+
+  function onAutoplayBlocked(){
+    musicWanted = false; playing = false;
+    updateToggleUI();
+    announce('Tap the music button to start');
+  }
+
+  function onPlayerError(){ musicUnavailable(); } // e.g. video not embeddable / removed / no origin
+
+  function playMusic(){
+    if (!player || !playerReady || musicFailed) { return; }
+    // Must run synchronously inside a user gesture on mobile
+    try { player.unMute(); player.setVolume(VOLUME); player.playVideo(); } catch (e) {}
+  }
+  function pauseMusic(){ if (player && playerReady) { try { player.pauseVideo(); } catch (e) {} } }
+
+  function beginLoad(){
+    if (loadTimer) { clearTimeout(loadTimer); }
+    loadTimer = setTimeout(musicUnavailable, LOAD_TIMEOUT_MS);
+    if (apiReady) { startPlayer(); }
+  }
+
+  function retryMusic(){
+    musicFailed = false; playerReady = false; playing = false;
+    destroyPlayer(); resetContainer();
+    beginLoad();
+    updateToggleUI();
+  }
+
+  function toggleMusic(){
+    if (musicFailed) { musicWanted = true; retryMusic(); return; }
+    if (!playerReady) { musicWanted = true; updateToggleUI(); return; }
+    if (playing) { musicWanted = false; pauseMusic(); } else { musicWanted = true; playMusic(); }
+  }
+
+  // YouTube IFrame API loader
+  window.onYouTubeIframeAPIReady = function(){ apiReady = true; startPlayer(); };
+  (function loadAPI(){
+    var tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    tag.async = true;
+    tag.onerror = musicUnavailable;
+    document.head.appendChild(tag);
+  })();
+  beginLoad();
+
+  if (musicToggle) { musicToggle.addEventListener('click', toggleMusic); }
+
+  /* ===== Cover / open button ===== */
   document.body.style.overflow="hidden";
   var cover=$("cover"),inv=$("inv");
   $("openBtn").addEventListener("click",function(){
     cover.classList.add("gone");inv.classList.add("shown");
     document.body.style.overflow="";window.scrollTo(0,0);startPetals();
     setTimeout(observe,400);
+
+    // Start music inside this click (user gesture)
+    musicWanted = true;
+    if (musicToggle) { musicToggle.hidden = false; }
+    if (musicFailed) {
+      retryMusic();            // earlier load failed/timed out: try again now
+    } else if (playerReady) {
+      playMusic();             // synchronous, inside the gesture
+    }                          // else onPlayerReady will start it once loaded
+    updateToggleUI();
   });
 
   function startPetals(){
