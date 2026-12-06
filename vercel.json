@@ -3,6 +3,10 @@
   "name": "arya-amal-wedding",
   "routes": [
     {
+      "src": "/(.*\\.(svg|png|jpg|jpeg|gif|ico|css|js))",
+      "dest": "/$1.$2"
+    },
+    {
       "src": "/(.*)",
       "dest": "/index.html"
     }
