@@ -145,7 +145,7 @@ body{background:radial-gradient(1000px 700px at 50% -10%,rgba(212,181,111,.28),t
     <h1 class="cnames disp">Arya<span class="amp">&amp;</span>Amal Krishna</h1>
     <p class="cdate disp">19 · 12 · 2026</p>
     <button class="cta" id="openBtn" type="button">Open Invitation <span>→</span></button>
-    <p class="hint">With blessings of the Almighty</p>
+    <p class="hint" id="coverHint">With blessings of the Almighty</p>
   </div>
 </section>
 
@@ -244,7 +244,9 @@ body{background:radial-gradient(1000px 700px at 50% -10%,rgba(212,181,111,.28),t
   /* ===== Hidden YouTube background music (IFrame Player API) ===== */
   var VIDEO_ID = '0_OvwPWMWYU';      // <-- replace with your YouTube video ID
   var START_TIME = 15;               // seconds to skip the intro
-  var VOLUME = 55;                   // 0-100
+  var VOLUME = 30;                   // target volume 0-100 (kept low on purpose)
+  var FADE_IN_MS = 3500;             // fade-in length
+  var FADE_OUT_MS = 1200;            // fade-out length when pausing
   var LOAD_TIMEOUT_MS = 20000;       // give up loading the API after 20s
 
   var apiReady = false;
@@ -332,10 +334,30 @@ body{background:radial-gradient(1000px 700px at 50% -10%,rgba(212,181,111,.28),t
     });
   }
 
+  /* ---- Volume fade + remembered choice ---- */
+  var fadeTimer = null;
+  function fadeTo(target, ms, done){
+    if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = null; }
+    if (!player || !playerReady) { if (done) { done(); } return; }
+    var from = 0;
+    try { from = player.getVolume(); } catch (e) {}
+    var steps = Math.max(1, Math.round(ms / 50)), i = 0;
+    fadeTimer = setInterval(function(){
+      i++;
+      try { player.setVolume(Math.round(from + (target - from) * (i / steps))); } catch (e) {}
+      if (i >= steps) {
+        clearInterval(fadeTimer); fadeTimer = null;
+        if (done) { done(); }
+      }
+    }, 50);
+  }
+  function getPref(){ try { return sessionStorage.getItem('musicPref'); } catch (e) { return null; } }
+  function setPref(v){ try { sessionStorage.setItem('musicPref', v); } catch (e) {} }
+
   function onPlayerReady(){
     playerReady = true;
     if (loadTimer) { clearTimeout(loadTimer); loadTimer = null; }
-    try { player.setVolume(VOLUME); } catch (e) {}
+    try { player.setVolume(0); } catch (e) {} // always start silent; fadeTo raises it
     if (musicWanted) { playMusic(); }
     updateToggleUI();
   }
@@ -359,9 +381,29 @@ body{background:radial-gradient(1000px 700px at 50% -10%,rgba(212,181,111,.28),t
   function playMusic(){
     if (!player || !playerReady || musicFailed) { return; }
     // Must run synchronously inside a user gesture on mobile
-    try { player.unMute(); player.setVolume(VOLUME); player.playVideo(); } catch (e) {}
+    try { player.setVolume(0); player.unMute(); player.playVideo(); } catch (e) {}
+    fadeTo(VOLUME, FADE_IN_MS);
   }
-  function pauseMusic(){ if (player && playerReady) { try { player.pauseVideo(); } catch (e) {} } }
+  function pauseMusic(){
+    if (!player || !playerReady) { return; }
+    playing = false; updateToggleUI();
+    fadeTo(0, FADE_OUT_MS, function(){ try { player.pauseVideo(); } catch (e) {} });
+  }
+
+  // Pause when the tab is hidden / phone locked; resume softly when back (unless the guest muted it)
+  var resumeOnShow = false;
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) {
+      if (playing && player) {
+        resumeOnShow = true;
+        if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = null; }
+        try { player.pauseVideo(); } catch (e) {}
+      }
+    } else if (resumeOnShow) {
+      resumeOnShow = false;
+      if (musicWanted) { playMusic(); }
+    }
+  });
 
   function beginLoad(){
     if (loadTimer) { clearTimeout(loadTimer); }
@@ -379,7 +421,8 @@ body{background:radial-gradient(1000px 700px at 50% -10%,rgba(212,181,111,.28),t
   function toggleMusic(){
     if (musicFailed) { musicWanted = true; retryMusic(); return; }
     if (!playerReady) { musicWanted = true; updateToggleUI(); return; }
-    if (playing) { musicWanted = false; pauseMusic(); } else { musicWanted = true; playMusic(); }
+    if (playing) { musicWanted = false; setPref('off'); pauseMusic(); }
+    else { musicWanted = true; setPref('on'); playMusic(); }
   }
 
   // YouTube IFrame API loader
@@ -402,15 +445,12 @@ body{background:radial-gradient(1000px 700px at 50% -10%,rgba(212,181,111,.28),t
     cover.classList.add("gone");inv.classList.add("shown");
     document.body.style.overflow="";window.scrollTo(0,0);startPetals();
     setTimeout(observe,400);
-
-    // Start music inside this click (user gesture)
-    musicWanted = true;
     if (musicToggle) { musicToggle.hidden = false; }
-    if (musicFailed) {
-      retryMusic();            // earlier load failed/timed out: try again now
-    } else if (playerReady) {
-      playMusic();             // synchronous, inside the gesture
-    }                          // else onPlayerReady will start it once loaded
+    // Start music inside this click (user gesture); it fades in gently
+    musicWanted = true;
+    if (musicFailed) { retryMusic(); }       // earlier load failed: try again now
+    else if (playerReady) { playMusic(); }   // synchronous, inside the gesture
+    // else onPlayerReady starts it once loaded
     updateToggleUI();
   });
 
