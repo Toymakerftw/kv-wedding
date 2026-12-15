@@ -4,6 +4,12 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Arya &amp; Amal Krishna · 19 · 12 · 2026</title>
+<link rel="canonical" href="https://aryawedsamal.vercel.app/" />
+<meta name="theme-color" content="#f8f1e4" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/favicon-180x180.png" />
 <meta name="description" content="Together in faith, forever in love. Wedding invitation for Arya & Amal Krishna — December 19, 2026." />
 <meta property="og:title" content="Arya &amp; Amal Krishna · Wedding Invitation" />
 <meta property="og:type" content="website" />
@@ -175,7 +181,7 @@ body{background:radial-gradient(1000px 700px at 50% -10%,rgba(212,181,111,.28),t
   </div>
 </section>
 
-<main class="inv" id="inv">
+<main class="inv" id="inv" tabindex="-1" role="region" aria-label="Wedding invitation details">
   <div class="wrap">
     <section class="intro reveal">
       <div class="om deva">ॐ</div>
@@ -200,7 +206,10 @@ body{background:radial-gradient(1000px 700px at 50% -10%,rgba(212,181,111,.28),t
     <figure class="portrait reveal">
       <div class="portrait-frame">
         <div class="portrait-img">
-          <img src="./couple.png" alt="Arya and Amal Krishna" loading="eager" decoding="async" />
+          <picture>
+            <source srcset="./couple.webp" type="image/webp" />
+            <img src="./couple.png" alt="Arya and Amal Krishna" loading="lazy" decoding="async" />
+          </picture>
         </div>
       </div>
       <figcaption class="portrait-cap">Together in faith, forever in love</figcaption>
@@ -481,6 +490,9 @@ body{background:radial-gradient(1000px 700px at 50% -10%,rgba(212,181,111,.28),t
     document.body.style.overflow="";window.scrollTo(0,0);startPetals();
     setTimeout(observe,400);
     if (musicToggle) { musicToggle.hidden = false; }
+    // Move focus into the invitation for screen-reader users
+    inv.focus();
+    if (musicStatus) { musicStatus.textContent = "Invitation opened."; }
     // Start music inside this click (user gesture); it fades in gently
     musicWanted = true;
     if (musicFailed) { retryMusic(); }       // earlier load failed: try again now
