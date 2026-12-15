@@ -24,14 +24,14 @@
 <meta name="twitter:image:alt" content="Arya &amp; Amal Krishna wedding invitation — 19 · 12 · 2026" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Great+Vibes&family=Noto+Sans+Devanagari:wght@400;500&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Great+Vibes&family=Dancing+Script:wght@500&family=Noto+Sans+Devanagari:wght@400;500&display=swap" rel="stylesheet" />
 <style>
 :root{--bg:#f8f1e4;--bg2:#efe3cb;--paper:#fcf8ef;--ink:#3a2c1a;--soft:#6e5a3a;--gold:#b08d3f;--gold2:#d4b56f;--rose:#a4605a;--line:rgba(176,141,63,.35)}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"EB Garamond",Georgia,serif;-webkit-font-smoothing:antialiased}
 body{background:radial-gradient(1000px 700px at 50% -10%,rgba(212,181,111,.28),transparent 60%),radial-gradient(800px 600px at 100% 100%,rgba(164,96,90,.12),transparent 60%),radial-gradient(700px 500px at 0% 60%,rgba(176,141,63,.1),transparent 60%),linear-gradient(180deg,var(--bg),var(--bg2));background-attachment:fixed;min-height:100vh;overflow-x:hidden}
 .disp{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500}
-.script{font-family:"Great Vibes",cursive;font-weight:400}
+.script{font-family:"Dancing Script",cursive;font-weight:500}
 .deva{font-family:"Noto Sans Devanagari",sans-serif}
 .wrap{max-width:720px;margin:0 auto;padding:0 22px}
 .rule{display:block;width:120px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:0 auto}
@@ -74,6 +74,15 @@ body{background:radial-gradient(1000px 700px at 50% -10%,rgba(212,181,111,.28),t
 .amp2{font-family:"Great Vibes",cursive;font-size:56px;color:var(--gold)}
 .parents{font-size:14.5px;line-height:1.7;color:var(--soft);font-style:italic;margin-top:10px}
 .parents b{font-style:normal;font-weight:500;color:var(--ink)}
+/* couple portrait */
+.portrait{margin:38px auto 8px;max-width:360px;text-align:center}
+.portrait-frame{position:relative;padding:12px;background:var(--paper);border:1px solid var(--line);border-radius:190px 190px 6px 6px;box-shadow:0 24px 52px rgba(58,44,26,.14),0 6px 14px rgba(58,44,26,.06)}
+.portrait-frame:before{content:"";position:absolute;inset:6px;border:1px solid var(--gold2);border-radius:184px 184px 4px 4px;pointer-events:none;z-index:2}
+.portrait-img{position:relative;overflow:hidden;border-radius:178px 178px 3px 3px;aspect-ratio:3/4;background:var(--bg2)}
+.portrait-img img{width:100%;height:100%;object-fit:cover;object-position:center 22%;display:block;filter:contrast(1.02) saturate(.94) sepia(.06);transform:scale(1.04);transition:transform 1.4s ease}
+.portrait.in .portrait-img img{transform:scale(1)}
+.portrait-img:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,transparent 55%,rgba(58,44,26,.16) 100%);pointer-events:none}
+.portrait-cap{font-style:italic;font-size:14.5px;color:var(--soft);letter-spacing:.05em;margin:14px 0 0}
 .dateblock{text-align:center;margin:40px 0 0}
 .wd{font-size:12px;letter-spacing:.36em;text-transform:uppercase;color:var(--soft)}
 .dm{font-size:clamp(28px,5.5vw,38px);margin-top:6px}
@@ -107,8 +116,8 @@ body{background:radial-gradient(1000px 700px at 50% -10%,rgba(212,181,111,.28),t
 .courtesy{margin-top:34px;text-align:center;font-size:12px;letter-spacing:.26em;text-transform:uppercase;color:var(--soft)}
 .courtesy b{display:block;font-family:"Cormorant Garamond",serif;font-size:18px;letter-spacing:.08em;color:var(--ink);text-transform:none;margin-top:4px;font-weight:500}
 .footer{text-align:center;margin-top:36px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--soft);opacity:.6}
-@media(max-width:560px){.couple{grid-template-columns:1fr;gap:12px}.amp2{margin:-6px 0}.card{padding:40px 20px 34px}.grid{gap:7px}}
-@media(prefers-reduced-motion:reduce){.mandala,.petal{animation:none}.reveal,.inv{transition:none}}
+@media(max-width:560px){.couple{grid-template-columns:1fr;gap:12px}.amp2{margin:-6px 0}.portrait{max-width:300px;margin:30px auto 4px}.portrait-frame{padding:10px}.card{padding:40px 20px 34px}.grid{gap:7px}}
+@media(prefers-reduced-motion:reduce){.mandala,.petal{animation:none}.reveal,.inv,.portrait-img img{transition:none}.portrait-img img{transform:none}}
 /* Background music (hidden YouTube player + toggle) */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 /* Kept inside the viewport (not off-screen) and at least 200x200 so browsers don't throttle/block the player */
@@ -159,7 +168,7 @@ body{background:radial-gradient(1000px 700px at 50% -10%,rgba(212,181,111,.28),t
   <div class="card">
     <svg class="mandala" viewBox="-70 -70 140 140"><use href="#mand"/></svg>
     <p class="tag">Together in faith, forever in love</p>
-    <h1 class="cnames disp">Arya<span class="amp">&amp;</span>Amal Krishna</h1>
+    <h1 class="cnames script">Arya<span class="amp">&amp;</span>Amal Krishna</h1>
     <p class="cdate disp">19 · 12 · 2026</p>
     <button class="cta" id="openBtn" type="button">Open Invitation <span>→</span></button>
     <p class="hint" id="coverHint">With blessings of the Almighty</p>
@@ -187,6 +196,15 @@ body{background:radial-gradient(1000px 700px at 50% -10%,rgba(212,181,111,.28),t
         <div class="parents">son of <b>Sri. Balakrishnan</b><br>and <b>late Smt. Geetha</b><br>Paikkattu House, V.R. Puram, Chalakudy</div>
       </div>
     </section>
+
+    <figure class="portrait reveal">
+      <div class="portrait-frame">
+        <div class="portrait-img">
+          <img src="./couple.png" alt="Arya and Amal Krishna" loading="eager" decoding="async" />
+        </div>
+      </div>
+      <figcaption class="portrait-cap">Together in faith, forever in love</figcaption>
+    </figure>
 
     <section class="dateblock reveal">
       <div class="wd">Saturday</div>
